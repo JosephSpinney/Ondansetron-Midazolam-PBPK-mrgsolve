@@ -1,0 +1,262 @@
+// Ondansetron PBPK Model - Mixed Sex + Rifampicin DDI
+[PARAM]
+SEX = 0; // Sex switch configured during simulation input
+// Male Physiology (73kg Reference - https://doi.org/10.1016/S0146-6453(03)00002-2)
+BW_M = 73;
+TV_Vad_M = 18.2;
+TV_Vbo_M = 10.5;
+TV_Vbr_M = 1.45;
+TV_VguWall_M = 0.65;
+TV_VguLumen_M = 0.35;
+TV_Vhe_M = 0.33;
+TV_Vki_M = 0.31;
+TV_Vli_M = 1.8;
+TV_Vlu_M = 0.5;
+TV_Vmu_M = 29;
+TV_Vsk_M = 3.3
+TV_Vsp_M = 0.15;
+TV_Vpa_M = 0.14;
+TV_Vbl_M = 5.6;
+TV_CO_M = 390; // L/h
+// Female Physiology (60kg Reference - https://doi.org/10.1016/S0146-6453(03)00002-2)
+BW_F = 60;
+TV_Vad_F = 22.5;
+TV_Vbo_F = 7.8;
+TV_Vbr_F = 1.3;
+TV_VguWall_F = 0.5;
+TV_VguLumen_F = 0.27;
+TV_Vhe_F = 0.25;
+TV_Vki_F = 0.275;
+TV_Vli_F = 1.4;
+TV_Vlu_F = 0.42;
+TV_Vmu_F = 17.5;
+TV_Vsk_F = 2.3
+TV_Vsp_F = 0.13;
+TV_Vpa_F = 0.12
+TV_Vbl_F = 3.9;
+TV_CO_F = 354; // L/h
+// Standard deviations for body weight
+sdBW_M = 16;
+sdBW_F = 16;
+// Base Tissue Partition Coefficients (RR method)
+base_Kpad = 2.37;
+base_Kpbr = 2.39;
+base_Kpbo = 2.69;
+base_Kphe = 3.37;
+base_Kpki = 1.66;
+base_Kpgu = 2.05;
+base_Kpli = 1.65;
+base_Kplu = 0.43;
+base_Kpmu = 0.82;
+base_Kpsp = 0.87;
+base_Kppa = 0.87;
+base_Kpsk = 1.96;
+base_Kpre = 1.71;
+Kp_scalar = 1.1;
+BP = 0.85;
+// Drug-specific parameters
+ka = 1.05; // Absorption rate constant
+kdiss = 1.05; // Dissolution rate constant
+fa = 1; // Fraction absorbed
+fup_base = 0.27; // Average fraction of Ondansetron unbound in plasma
+
+// Intrinsic clearances (L/h per pmol)
+TV_CLint_CYP2D6 = 0.0000324;
+TV_CLint_CYP3A4 = 0.0000078;
+TV_CLint_CYP1A2 = 0.0000144;
+// Unspecified intrinsic clearance (L/h per mg microsomal protein)
+TV_CLint_HLM = 0.000864;
+// Renal clearance (L/h)
+CLren = 0.9;
+// Enzyme abundances (pmol per mg microsomal protein)
+TV_CYP2D6_abundance = 8;
+TV_CYP3A4_abundance = 111;
+TV_CYP1A2_abundance = 52;
+// Average mg of microsomal protein per g liver
+MPPGL = 29.5;
+// DDI Parameters
+base_IF_3A4 = 8; // CYP3A4 induction factor
+base_IF_1A2 = 1.5; // CYP1A2 induction factor
+Kout = 0.01444; // Enzyme turnover rate
+WashoutTime = 24; // Washout time
+RIFA = 0;
+[OMEGA]
+1.0 // Variance for ETA(1) used for BW (SD=1)
+0.0302 // Variance for ETA(2) used for CO (CV=0.175)
+0.3164 // Variance for ETA(3) used for CYP2D6 abundance (CV=0.61)
+0.8821 // Variance for ETA(4) used for CYP3A4 abundance (CV=1.19)
+0.3709 // Variance for ETA(5) used for CYP1A2 abundance (CV=0.67)
+0.0031 // Variance for ETA(6) used for fup (CV≈0.056)
+[CMT]
+GUTDISS GUTLUMEN GUT ADIPOSE BRAIN HEART BONE
+KIDNEY LIVER LUNG MUSCLE SPLEEN PANCREAS SKIN REST
+ART VEN
+[MAIN]
+// Sex-specific weight selection
+double current_BW_mean = SEX * BW_F + (1-SEX) * BW_M;
+double current_BW_sd = SEX * sdBW_F + (1-SEX) * sdBW_M;
+// Simulated individual weight generation
+double BW_IIV = current_BW_mean + ETA(1) * current_BW_sd; // Mean + ETA * SD
+// Weight truncation
+if (BW_IIV < 50) BW_IIV = 50;
+if (BW_IIV > 85) BW_IIV = 85;
+// Reference body weight for scaling
+double ref_BW = current_BW_mean;
+// Sex-specific tissue volume selection
+double current_TV_Vad = SEX * TV_Vad_F + (1-SEX) * TV_Vad_M;
+double current_TV_Vbo = SEX * TV_Vbo_F + (1-SEX) * TV_Vbo_M;
+double current_TV_Vbr = SEX * TV_Vbr_F + (1-SEX) * TV_Vbr_M;
+double current_TV_VguWall = SEX * TV_VguWall_F + (1-SEX) * TV_VguWall_M;
+double current_TV_VguLumen = SEX * TV_VguLumen_F + (1-SEX) * TV_VguLumen_M;
+double current_TV_Vhe = SEX * TV_Vhe_F + (1-SEX) * TV_Vhe_M;
+double current_TV_Vki = SEX * TV_Vki_F + (1-SEX) * TV_Vki_M;
+double current_TV_Vli = SEX * TV_Vli_F + (1-SEX) * TV_Vli_M;
+double current_TV_Vlu = SEX * TV_Vlu_F + (1-SEX) * TV_Vlu_M;
+double current_TV_Vmu = SEX * TV_Vmu_F + (1-SEX) * TV_Vmu_M;
+double current_TV_Vsk = SEX * TV_Vsk_F + (1-SEX) * TV_Vsk_M;
+double current_TV_Vsp = SEX * TV_Vsp_F + (1-SEX) * TV_Vsp_M;
+double current_TV_Vpa = SEX * TV_Vpa_F + (1-SEX) * TV_Vpa_M;
+double current_TV_Vbl = SEX * TV_Vbl_F + (1-SEX) * TV_Vbl_M;
+double current_TV_CO = SEX * TV_CO_F + (1-SEX) * TV_CO_M;
+
+double sum_vol_M = TV_Vli_M + TV_Vki_M + TV_Vsp_M + TV_Vpa_M + TV_Vhe_M + TV_Vlu_M + TV_Vbo_M +
+TV_Vbr_M + TV_Vmu_M + TV_Vsk_M + TV_Vad_M + TV_VguWall_M + TV_Vbl_M;
+double TV_Vre_M = BW_M - sum_vol_M;
+double sum_vol_F = TV_Vli_F + TV_Vki_F + TV_Vsp_F + TV_Vpa_F + TV_Vhe_F + TV_Vlu_F + TV_Vbo_F +
+TV_Vbr_F + TV_Vmu_F + TV_Vsk_F + TV_Vad_F + TV_VguWall_F + TV_Vbl_F;
+double TV_Vre_F = BW_F - sum_vol_F;
+double current_TV_Vre = SEX * TV_Vre_F + (1-SEX) * TV_Vre_M;
+// Proportional scaling for tissue volumes from body weight
+double Vad = current_TV_Vad * pow(BW_IIV / ref_BW, 1.0);
+double Vbo = current_TV_Vbo * pow(BW_IIV / ref_BW, 1.0);
+double Vbr = current_TV_Vbr * pow(BW_IIV / ref_BW, 1.0);
+double VguWall = current_TV_VguWall * pow(BW_IIV / ref_BW, 1.0);
+double VguLumen = current_TV_VguLumen;
+double Vhe = current_TV_Vhe * pow(BW_IIV / ref_BW, 1.0);
+double Vki = current_TV_Vki * pow(BW_IIV / ref_BW, 1.0);
+double Vli = current_TV_Vli * pow(BW_IIV / ref_BW, 1.0);
+double Vlu = current_TV_Vlu * pow(BW_IIV / ref_BW, 1.0);
+double Vmu = current_TV_Vmu * pow(BW_IIV / ref_BW, 1.0);
+double Vsk = current_TV_Vsk * pow(BW_IIV / ref_BW, 1.0);
+double Vsp = current_TV_Vsp * pow(BW_IIV / ref_BW, 1.0);
+double Vpa = current_TV_Vpa * pow(BW_IIV / ref_BW, 1.0);
+double Vbl = current_TV_Vbl * pow(BW_IIV / ref_BW, 1.0);
+double Vre = current_TV_Vre * pow(BW_IIV / ref_BW, 1.0);
+// Allometric scaling for cardiac output from body weight
+double CO = current_TV_CO * pow(BW_IIV / ref_BW, 0.75) * exp(ETA(2));
+// Sex-specific blood flow fraction selection
+// Male fractions
+double frac_Qad_M = 0.05; double frac_Qbo_M = 0.05; double frac_Qbr_M = 0.12;
+double frac_Qgu_M = 0.15; double frac_Qhe_M = 0.04; double frac_Qki_M = 0.19;
+double frac_Qmu_M = 0.17; double frac_Qsp_M = 0.03; double frac_Qha_M = 0.075;
+double frac_Qpa_M = 0.01; double frac_Qsk_M = 0.05; double frac_Qre_M = 0.065;
+// Female fractions
+double frac_Qad_F = 0.085; double frac_Qbo_F = 0.05; double frac_Qbr_F = 0.12;
+double frac_Qgu_F = 0.17; double frac_Qhe_F = 0.05; double frac_Qki_F = 0.17;
+double frac_Qmu_F = 0.12; double frac_Qsp_F = 0.03; double frac_Qha_F = 0.075;
+double frac_Qpa_F = 0.01; double frac_Qsk_F = 0.05; double frac_Qre_F = 0.07;
+// Select fractions based on SEX
+double current_frac_Qad = SEX * frac_Qad_F + (1-SEX) * frac_Qad_M;
+double current_frac_Qbo = SEX * frac_Qbo_F + (1-SEX) * frac_Qbo_M;
+double current_frac_Qbr = SEX * frac_Qbr_F + (1-SEX) * frac_Qbr_M;
+double current_frac_Qgu = SEX * frac_Qgu_F + (1-SEX) * frac_Qgu_M;
+double current_frac_Qhe = SEX * frac_Qhe_F + (1-SEX) * frac_Qhe_M;
+double current_frac_Qki = SEX * frac_Qki_F + (1-SEX) * frac_Qki_M;
+double current_frac_Qmu = SEX * frac_Qmu_F + (1-SEX) * frac_Qmu_M;
+double current_frac_Qsk = SEX * frac_Qsk_F + (1-SEX) * frac_Qsk_M;
+double current_frac_Qsp = SEX * frac_Qsp_F + (1-SEX) * frac_Qsp_M;
+double current_frac_Qpa = SEX * frac_Qpa_F + (1-SEX) * frac_Qpa_M;
+double current_frac_Qha = SEX * frac_Qha_F + (1-SEX) * frac_Qha_M;
+double current_frac_Qre = SEX * frac_Qre_F + (1-SEX) * frac_Qre_M;
+// Calculation of scaled blood flows for simulated individual
+double Qad = current_frac_Qad * CO;
+double Qbo = current_frac_Qbo * CO;
+double Qbr = current_frac_Qbr * CO;
+double Qgu = current_frac_Qgu * CO;
+double Qhe = current_frac_Qhe * CO;
+double Qki = current_frac_Qki * CO;
+double Qmu = current_frac_Qmu * CO;
+double Qsk = current_frac_Qsk * CO;
+double Qsp = current_frac_Qsp * CO;
+double Qpa = current_frac_Qpa * CO;
+double Qha = current_frac_Qha * CO;
+double Qlu = CO;
+double Qre = current_frac_Qre * CO;
+// Derived values
+double Vve = 0.705 * Vbl;
+double Var = 0.295 * Vbl;
+double Qli = Qgu + Qsp + Qha; // Total liver flow calculated from components
+
+// Scaling partition coefficients
+double Kpad = base_Kpad * Kp_scalar;
+double Kpbo = base_Kpbo * Kp_scalar;
+double Kpbr = base_Kpbr * Kp_scalar;
+double Kpgu = base_Kpgu * Kp_scalar;
+double Kphe = base_Kphe * Kp_scalar;
+double Kpki = base_Kpki * Kp_scalar;
+double Kpli = base_Kpli * Kp_scalar;
+double Kplu = base_Kplu * Kp_scalar;
+double Kpmu = base_Kpmu * Kp_scalar;
+double Kpsp = base_Kpsp * Kp_scalar;
+double Kpsk = base_Kpsk * Kp_scalar;
+double Kppa = base_Kppa * Kp_scalar;
+double Kpre = base_Kpre * Kp_scalar;
+// IVIVE of hepatic clearance with IIV
+double CYP2D6_abundance = TV_CYP2D6_abundance * exp(ETA(3));
+double CYP3A4_abundance = TV_CYP3A4_abundance * exp(ETA(4));
+double CYP1A2_abundance = TV_CYP1A2_abundance * exp(ETA(5));
+double CLint_CYP2D6 = TV_CLint_CYP2D6 * CYP2D6_abundance * MPPGL * Vli * 1000;
+double CLint_CYP3A4 = TV_CLint_CYP3A4 * CYP3A4_abundance * MPPGL * Vli * 1000;
+double CLint_CYP1A2 = TV_CLint_CYP1A2 * CYP1A2_abundance * MPPGL * Vli * 1000;
+double CLint_HLM = TV_CLint_HLM * MPPGL * Vli * 1000;
+// Exponential decay scaling of induction factors
+double IF_3A4 = 1 + (base_IF_3A4 - 1) * exp(-Kout * WashoutTime);
+double IF_1A2 = 1 + (base_IF_1A2 - 1) * exp(-Kout * WashoutTime);
+// Rifampicin DDI switch
+if (RIFA > 0.5) {
+CLint_CYP3A4 *= IF_3A4;
+CLint_CYP1A2 *= IF_1A2;
+}
+double CLint_total = CLint_CYP2D6 + CLint_CYP3A4 + CLint_CYP1A2 + CLint_HLM;
+double fup = fup_base * exp(ETA(6));
+[ODE]
+double Cadipose = (ADIPOSE/Vad);
+double Cbone = (BONE/Vbo);
+double Cbrain = (BRAIN/Vbr);
+double Cheart = (HEART/Vhe);
+double Ckidney = (KIDNEY/Vki);
+double Cliver = (LIVER/Vli);
+double Clung = (LUNG/Vlu);
+double Cmuscle = (MUSCLE/Vmu);
+double Cspleen = (SPLEEN/Vsp);
+double Crest = (REST/Vre);
+double Carterial = (ART/Var);
+double Cvenous = (VEN/Vve);
+double CgutLumen = (GUTLUMEN/VguLumen);
+double Cgut = (GUT/VguWall);
+double Cskin = (SKIN/Vsk);
+double Cpancreas = (PANCREAS/Vpa);
+double Cliverfree = Cliver*fup;
+dxdt_GUTDISS = - kdiss*GUTDISS;
+dxdt_GUTLUMEN = kdiss*GUTDISS - ka*GUTLUMEN;
+dxdt_GUT = ka*fa*GUTLUMEN + Qgu*(Carterial - Cgut/(Kpgu/BP));
+dxdt_ADIPOSE = Qad*(Carterial - Cadipose/(Kpad/BP));
+dxdt_BRAIN = Qbr*(Carterial - Cbrain/(Kpbr/BP));
+dxdt_HEART = Qhe*(Carterial - Cheart/(Kphe/BP));
+dxdt_KIDNEY = Qki*(Carterial - Ckidney/(Kpki/BP)) - CLren*Carterial*fup;
+dxdt_LIVER = Qgu*(Cgut/(Kpgu/BP)) + Qsp*(Cspleen/(Kpsp/BP)) + Qha*(Carterial) - Qli*(Cliver/(Kpli/BP))
+- CLint_total*(Cliverfree/(Kpli/BP));
+dxdt_LUNG = Qlu*(Cvenous - Clung/(Kplu/BP));
+dxdt_MUSCLE = Qmu*(Carterial - Cmuscle/(Kpmu/BP));
+dxdt_SPLEEN = Qsp*(Carterial - Cspleen/(Kpsp/BP));
+dxdt_BONE = Qbo*(Carterial - Cbone/(Kpbo/BP));
+
+dxdt_SKIN = Qsk*(Carterial - Cskin/(Kpsk/BP));
+dxdt_PANCREAS = Qpa*(Carterial - Cpancreas/(Kppa/BP));
+dxdt_REST = Qre*(Carterial - Crest/(Kpre/BP));
+dxdt_VEN = Qad*(Cadipose/(Kpad/BP)) + Qbr*(Cbrain/(Kpbr/BP)) + Qhe*(Cheart/(Kphe/BP)) +
+Qki*(Ckidney/(Kpki/BP)) + Qli*(Cliver/(Kpli/BP)) + Qmu*(Cmuscle/(Kpmu/BP)) + Qbo*(Cbone/(Kpbo/BP)) +
+Qsk*(Cskin/(Kpsk/BP)) + Qpa*(Cpancreas/(Kppa/BP)) + Qre*(Crest/(Kpre/BP)) - Qlu*Cvenous;
+dxdt_ART = Qlu*(Clung/(Kplu/BP) - Carterial);
+
+[CAPTURE] C_plasma=(Cvenous/BP)*1000 SEX RIFA
